@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion | SIGE Congo - DEP</title>
+    <!-- Lien CDN Bootstrap 5 corrigé et fonctionnel -->
+    <link rel="stylesheet" href="https://jsdelivr.net">
+</head>
+<body class="bg-dark text-white d-flex align-items-center" style="height: 100vh;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                
+                <!-- Zone d'affichage des messages d'erreur (Identifiant incorrect, etc.) -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, msg in messages %}
+                            <div class="alert alert-{{ category }} text-dark fw-bold shadow mb-3">
+                                {{ msg }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Carte du Formulaire de Connexion -->
+                <div class="card bg-secondary text-white shadow-lg border-0">
+                    <div class="card-header bg-primary text-center py-4 border-0">
+                        <h4 class="mb-1 text-white fw-bold">SIGE CONGO</h4>
+                        <small class="text-light text-uppercase tracking-wider font-monospace">Direction des Études et de la Planification</small>
+                    </div>
+                    <div class="card-body p-4 bg-dark border border-secondary rounded-bottom">
+                        <p class="text-muted text-center small mb-4">
+                            Veuillez renseigner vos identifiants DEP pour accéder à votre espace cloisonné.
+                        </p>
+                        
+                        <!-- Formulaire envoyant les données en POST vers la méthode principale -->
+                        <form action="{{ url_for('login') }}" method="POST">
+                            
+                            <!-- Champ Identifiant / Username -->
+                            <div class="mb-3">
+                                <label for="username" class="form-label font-monospace text-info small">Nom d'utilisateur</label>
+                                <input type="text" 
+                                       class="form-control bg-secondary text-white border-secondary" 
+                                       id="username" 
+                                       name="username" 
+                                       placeholder="ex: dep_general_pool" 
+                                       required 
+                                       autocomplete="username">
+                            </div>
+
+                            <!-- Champ Mot de passe -->
+                            <div class="mb-4">
+                                <label for="password" class="form-label font-monospace text-info small">Mot de passe</label>
+                                <input type="password" 
+                                       class="form-control bg-secondary text-white border-secondary" 
+                                       id="password" 
+                                       name="password" 
+                                       placeholder="••••••••" 
+                                       required 
+                                       autocomplete="current-password">
+                            </div>
+
+                            <!-- Bouton de validation -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-warning fw-bold text-dark btn-lg shadow-sm">
+                                    S'authentifier sur le SIGE
+                                </button>
+                            </div>
+                            
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Pied de page administratif -->
+                <div class="text-center mt-3">
+                    <small class="text-muted font-monospace">Système d'Information pour la Gestion de l'Éducation — République du Congo</small>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>

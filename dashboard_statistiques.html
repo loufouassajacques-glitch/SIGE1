@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGE Congo - Planification & Statistiques</title>
+    <link rel="stylesheet" href="https://jsdelivr.net">
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-dark text-white">
+    <div class="container-fluid px-5 mt-4">
+        
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <div>
+                <h2 class="text-info">SIGE - Tableau de Bord Analytique National</h2>
+                <p class="text-warning">Périmètre d'Étude : <strong>{{ dir_label }}</strong></p>
+            </div>
+            <div>
+                <a href="{{ url_for('synchroniser') }}" class="btn btn-warning btn-lg fw-bold shadow">Importer Données KoboToolbox</a>
+            </div>
+        </div>
+
+        <!-- Section Alertes Flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category }} text-dark fw-bold shadow">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- BLOC 1 : COMPTEURS ET CARTES DE SYNTHÈSE GLOBALE -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-2">
+                <div class="card bg-primary text-white border-0 shadow-sm text-center p-2">
+                    <small class="text-light text-uppercase font-monospace">Écoles Enregistrées</small>
+                    <h3 class="fw-bold text-white my-1">{{ totaux.ecoles }}</h3>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-success text-white border-0 shadow-sm text-center p-2">
+                    <small class="text-light text-uppercase font-monospace">Total Élèves</small>
+                    <h3 class="fw-bold text-white my-1">{{ totaux.eleves }}</h3>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-info text-dark border-0 shadow-sm text-center p-2">
+                    <small class="text-dark text-uppercase font-monospace">Classes Pédago.</small>
+                    <h3 class="fw-bold text-dark my-1">{{ totaux.classes }}</h3>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-warning text-dark border-0 shadow-sm text-center p-2">
+                    <small class="text-dark text-uppercase font-monospace">Salles de Classes</small>
+                    <h3 class="fw-bold text-dark my-1">{{ totaux.salles }}</h3>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-danger text-white border-0 shadow-sm text-center p-2">
+                    <small class="text-light text-uppercase font-monospace">Enseignants Actifs</small>
+                    <h3 class="fw-bold text-white my-1">{{ totaux.enseignants }}</h3>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light text-dark border-0 shadow-sm text-center p-2">
+                    <small class="text-muted text-uppercase font-monospace">Tables-Bancs dispo.</small>
+                    <h3 class="fw-bold text-dark my-1">{{ totaux.tables }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- BLOC 2 : ANALYSE ET GRAPHIQUE DYNAMIQUE AVEC FILTRE -->
+        <div class="card bg-secondary text-white shadow mb-5">
+            <div class="card-header bg-dark d-flex justify-content-between align-items-center py-3">
+                <span class="text-info fw-bold fs-5">📊 Graphique Comparatif Inter-Départemental</span>
+                
+                <!-- Sélecteur d'Indicateur Dynamique -->
+                <div class="d-flex align-items-center">
+                    <label for="indicateurSelector" class="me-2 text-white text-nowrap font-monospace small">Choisir l'Indicateur :</label>
+                    <select id="indicateurSelector" class="form-select bg-dark text-info border-secondary fw-bold" onchange="mettreAJourGraphique()">
+                        <option value="eleves">Nombre Total d'Élèves Inscrits</option>
+                        <option value="ecoles">Nombre Total d'Écoles</option>
+                        <option value="classes">Nombre de Classes Pédagogiques</option>
+                        <option value="salles">Nombre de Salles de Classes</option>
+                        <option value="enseignants">Nombre d'Enseignants</option>
+                        <option value="tables">Nombre de Tables-Bancs</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body bg-dark" style="position: relative; height:45vh; width:100%">
+                <canvas id="sigeAnalyseChart"></canvas>
+            </div>
+        </div>
+
+        <!-- BLOC 3 : HISTORIQUE DE TOUTES LES DONNÉES COLLECTÉES -->
+        <div class="card bg-secondary text-white shadow">
+            <div class="card-header bg-dark fw-bold text-light">📋 Registre Global des Établissements Immatriculés</div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0 small">
+                    <thead class="table-light text-dark text-uppercase font-monospace">
+                        <tr>
+                            <th>Code Régional (Matricule) & Établissement</th>
+                            <th>Département</th>
+                            <th class="text-center">Élèves</th>
+                            <th class="text-center">Classes</th>
+                            <th class="text-center">Salles</th>
+                            <th class="text-center">Enseignants</th>
+                            <th class="text-center">Tables-Bancs</th>
+                            <th class="text-center">Sécurité</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in docs %}
+                        <tr>
+                            <td class="text-info fw-bold fs-6">{{ doc.affichage_nom }}</td>
+                            <td class="fw-bold font-monospace text-warning">{{ doc.departement }}</td>
+                            <td class="text-center">{{ doc.statistiques_infra.eleves_inscrits }}</td>
+                            <td class="text-center">{{ doc.statistiques_infra.nombre_classes }}</td>
+                            <td class="text-center">{{ doc.statistiques_infra.nombre_salles }}</td>
+                            <td class="text-center">{{ doc.statistiques_infra.nombre_enseignants }}</td>
+                            <td class="text-center">{{ doc.statistiques_infra.nombre_tables_bancs }}</td>
+                            <td class="text-center small">{{ doc.status_anti_fraude }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center p-4 text-muted">Aucun formulaire KoboToolbox synchronisé dans cette base de données.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CODE LOGIQUE JAVASCRIPT ET GRAPHISME CHART.JS -->
+    <script id="stats-departements-data" type="application/json">{{ stats_departements | tojson }}</script>
+    <script>
+        // Récupération de l'objet de données injecté par Flask
+        const rawData = JSON.parse(document.getElementById('stats-departements-data').textContent);
+        
+        // Extraction des départements (Labels de l'Axe X)
+        const departementsLabels = Object.keys(rawData);
+
+        // Instance globale du graphique
+        let monGraphique;
+
+        function genererDonneesPourIndicateur(indicateur) {
+            // Construit un tableau ordonné de valeurs numériques correspondant aux départements
+            return departementsLabels.map(dept => rawData[dept][indicateur] || 0);
+        }
+
+        function mettreAJourGraphique() {
+            const selecteur = document.getElementById('indicateurSelector');
+            const indicateurSelectionne = selecteur.value;
+            const nomIndicateur = selecteur.options[selecteur.selectedIndex].text;
+
+            // Récupère la série numérique correspondante
+            const nouvellesValeurs = genererDonneesPourIndicateur(indicateurSelectionne);
+
+            // Injection des nouvelles configurations dans l'objet Chart.js actif
+            monGraphique.data.datasets[0].label = nomIndicateur;
+            monGraphique.data.datasets[0].data = nouvellesValeurs;
+            
+            // Changement dynamique de couleur en fonction de l'indicateur sélectionné
+            const couleurs = {
+                eleves: '#198754',      // Vert
+                ecoles: '#0d6efd',      // Bleu
+                classes: '#0dcaf0',     // Cyan
+                salles: '#ffc107',      // Jaune
+                enseignants: '#dc3545',  // Rouge
+                tables: '#f8f9fa'       // Blanc/Gris clair
+            };
+            monGraphique.data.datasets[0].backgroundColor = couleurs[indicateurSelectionne] + '99'; // Transparence
+            monGraphique.data.datasets[0].borderColor = couleurs[indicateurSelectionne];
+
+            monGraphique.update(); // Redessine instantanément le graphique
+        }
+
+        // Initialisation initiale du graphique au chargement de la page (Mode par défaut : élèves)
+        const ctx = document.getElementById('sigeAnalyseChart').getContext('2d');
+        monGraphique = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: departementsLabels,
+                datasets: [{
+                    label: "Nombre Total d'Élèves Inscrits",
+                    data: genererDonneesPourIndicateur('eleves'),
+
+backgroundColor: 'rgba(25, 135, 84, 0.6)',
+borderColor: '#198754',
+borderWidth: 2,
+borderRadius: 4
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: { legend: { display: true, labels: { color: '#fff' } } },
+scales: {
+y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#fff' } },
+x: { grid: { display: false }, ticks: { color: '#fff', font: { weight: 'bold' } } }
+}
+}
+});
